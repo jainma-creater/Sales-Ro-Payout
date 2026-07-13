@@ -18,53 +18,45 @@ def load_policy(file_path):
         ValidationError: If file validation fails
     """
     try:
-        # Read the entire sheet
-        df = pd.read_excel(file_path)
-        
-        # Find the policy table (typically starts at row 12 with slab data)
         policy_data = []
-        
-        for idx, row in df.iterrows():
-            # Look for rows with numeric values that match policy pattern
-            if idx >= 12:  # Skip header rows
-                first_col = str(row.iloc[0])
-                # Check if it looks like a slab range (e.g., "10 - 14.99" or "75+")
-                if '-' in first_col or '+' in first_col:
-                    try:
-                        # Extract From and To values from slab description
-                        slab = first_col.strip()
-                        if '+' in slab:
-                            from_val = float(slab.replace('+', '').strip())
-                            to_val = 9999
-                        else:
-                            parts = slab.split('-')
-                            from_val = float(parts[0].strip())
-                            to_val = float(parts[1].strip())
-                        
-                        # Get rates from other columns
-                        col2_val = row.iloc[1]  # < 3 MOB
-                        col3_val = row.iloc[2]  # > 3 MOB
-                        
-                        # Convert to numeric, handling NA values
-                        try:
-                            mob_lt3 = float(col2_val) if pd.notna(col2_val) and str(col2_val).upper() != 'NA' else 0
-                        except:
-                            mob_lt3 = 0
-                        
-                        try:
-                            mob_gt3 = float(col3_val) if pd.notna(col3_val) and str(col3_val).upper() != 'NA' else 0
-                        except:
-                            mob_gt3 = 0
-                        
-                        policy_data.append({
-                            'From': from_val,
-                            'To': to_val,
-                            '<3 MOB': mob_lt3,
-                            '>3 MOB': mob_gt3
-                        })
-                    except Exception:
-                        # Skip rows that don't match expected format
+        workbook = pd.ExcelFile(file_path)
+
+        for sheet_name in workbook.sheet_names:
+            df = pd.read_excel(file_path, sheet_name=sheet_name, header=None)
+            for _, row in df.iterrows():
+                values = [value for value in row.tolist() if pd.notna(value)]
+                if len(values) < 2:
+                    continue
+
+                slab = str(values[0]).strip()
+                try:
+                    if "+" in slab:
+                        from_val = float(slab.replace("+", "").strip())
+                        to_val = float("inf")
+                    elif "-" in slab:
+                        from_text, to_text = slab.split("-", 1)
+                        from_val = float(from_text.strip())
+                        to_val = float(to_text.strip())
+                    else:
                         continue
+                except ValueError:
+                    continue
+
+                def as_rate(value):
+                    try:
+                        return float(value) if str(value).upper() != "NA" else 0.0
+                    except (TypeError, ValueError):
+                        return 0.0
+
+                policy_data.append({
+                    "From": from_val,
+                    "To": to_val,
+                    "<3 MOB": as_rate(values[1]),
+                    ">3 MOB": as_rate(values[2]) if len(values) > 2 else 0.0,
+                })
+
+            if policy_data:
+                break
         
         if not policy_data:
             raise ValidationError("No valid policy slab data found in file")

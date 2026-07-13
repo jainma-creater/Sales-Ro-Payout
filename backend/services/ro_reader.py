@@ -24,7 +24,7 @@ def load_ro(file_path):
         
         # Select columns - include optional columns if they exist
         columns_to_return = ["Code", "DOJ"]
-        optional_columns = ["Name", "Status", "DOL", "Branch", "Region", "Source", "LO User name", "Role"]
+        optional_columns = ["Name", "Status", "DOL", "Branch", "Region", "Source", "LO User name", "PHP ID", "Role"]
         
         for col in optional_columns:
             if col in df.columns:

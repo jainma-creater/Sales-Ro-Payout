@@ -46,7 +46,8 @@ def find_ro_sheet(file_path):
     """
     try:
         xls = pd.ExcelFile(file_path)
-        required_columns_lower = {"code", "doj"}
+        code_aliases = {"code", "employee code", "emp code"}
+        doj_aliases = {"doj", "date of joining"}
         
         # Check all sheets for required columns (case-insensitive)
         for sheet_name in xls.sheet_names:
@@ -59,7 +60,9 @@ def find_ro_sheet(file_path):
                 df_columns_set = set(df_columns_lower.keys())
                 
                 # Check if sheet has required columns (case-insensitive)
-                if required_columns_lower.issubset(df_columns_set):
+                code_column = next((df_columns_lower[name] for name in code_aliases if name in df_columns_set), None)
+                doj_column = next((df_columns_lower[name] for name in doj_aliases if name in df_columns_set), None)
+                if code_column and doj_column:
                     # Also check for name or lo user name (case-insensitive)
                     has_name = any(col.lower() in ["name", "lo user name"] for col in df_columns_lower.keys())
                     
@@ -67,9 +70,9 @@ def find_ro_sheet(file_path):
                         # Standardize column names to expected format
                         rename_map = {}
                         for lower_col, actual_col in df_columns_lower.items():
-                            if lower_col == "code":
+                            if actual_col == code_column:
                                 rename_map[actual_col] = "Code"
-                            elif lower_col == "doj":
+                            elif actual_col == doj_column:
                                 rename_map[actual_col] = "DOJ"
                             elif lower_col == "name":
                                 rename_map[actual_col] = "Name"
@@ -141,12 +144,7 @@ def validate_disbursement_file(file_path):
             "disbursement amount (connector )", "disbursement amount (connector)"
         }
 
-        # Prefer "Main Data" sheet first for standard format
-        preferred_sheets = ["Main Data"] + [s for s in xls.sheet_names if s != "Main Data"]
-
-        for sheet_name in preferred_sheets:
-            if sheet_name not in xls.sheet_names:
-                continue
+        for sheet_name in xls.sheet_names:
             try:
                 df = pd.read_excel(file_path, sheet_name=sheet_name, nrows=5)
                 df.columns = [str(col).strip() for col in df.columns]

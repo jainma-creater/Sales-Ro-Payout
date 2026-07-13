@@ -1,0 +1,14 @@
+# Python runtime artifacts
+__pycache__/
+*.py[cod]
+
+# Application runtime data
+backend/output/
+backend/backend/output/
+backend/input/sample/
+*.log
+
+# Local environments and editor files
+.venv/
+.env
+.vscode/

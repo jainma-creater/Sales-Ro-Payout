@@ -316,16 +316,27 @@ def calculate_payout(ro_df, disb_df, policy_df, reference_date, fd_df=None, boun
 
         if bounce_df is not None and not bounce_df.empty:
             bounce_lookup = bounce_df.copy()
+            print("Bounce merge Code_numeric dtype:", result_df["Code_numeric"].dtype)
+            print("Bounce merge Bounce_Code dtype:", bounce_lookup["Bounce_Code"].dtype)
+            print(
+                "Bounce merge matching codes:",
+                len(result_df[result_df["Code_numeric"].isin(bounce_lookup["Bounce_Code"])]),
+            )
             if "Bounce_Code" in bounce_lookup.columns:
-                bounce_lookup = bounce_lookup.dropna(subset=["Bounce_Code"]).drop_duplicates(subset=["Bounce_Code"], keep="last")
-                bounce_lookup["Bounce_Code"] = pd.to_numeric(bounce_lookup["Bounce_Code"], errors="coerce")
+                bounce_by_code = bounce_lookup.dropna(subset=["Bounce_Code"]).drop_duplicates(
+                    subset=["Bounce_Code"], keep="last"
+                ).copy()
+                bounce_by_code["Bounce_Code"] = pd.to_numeric(
+                    bounce_by_code["Bounce_Code"], errors="coerce"
+                )
                 result_df = pd.merge(
                     result_df,
-                    bounce_lookup[["Bounce_Code", "Bounce_From_File"]],
+                    bounce_by_code[["Bounce_Code", "Bounce_From_File"]].rename(
+                        columns={"Bounce_From_File": "Bounce_From_File_Bounce"}
+                    ),
                     left_on="Code_numeric",
                     right_on="Bounce_Code",
                     how="left",
-                    suffixes=("", "_Bounce")
                 )
                 if "Bounce_From_File_Bounce" in result_df.columns:
                     result_df["1st Time Bounce"] = result_df["Bounce_From_File_Bounce"].fillna(result_df["1st Time Bounce"])
@@ -343,6 +354,20 @@ def calculate_payout(ro_df, disb_df, policy_df, reference_date, fd_df=None, boun
             .astype(str).str.strip()
             .map(lambda v: "Yes" if v.lower() == "yes" else "No")
         )
+
+        print("=" * 60)
+        print("Bounce Summary")
+        print(result_df["1st Time Bounce"].value_counts())
+
+        print("\nEmployees with Bounce")
+        print(
+    result_df[
+        result_df["1st Time Bounce"] == "Yes"
+    ][
+        ["Code", "Name", "PHP Name", "1st Time Bounce"]
+    ].head(20)
+)
+        print("=" * 60)
         
         # ADD CLAWBACK AMOUNT: 20% of Total Inc if 1st Time Bounce = Yes
         result_df["Clawback Amount"] = result_df.apply(

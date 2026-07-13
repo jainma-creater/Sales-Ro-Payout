@@ -99,14 +99,21 @@ async def calculate_payout_api(
         if bounce_path is not None:
             bounce_df = load_bounce(bounce_path)
         
-        # Load FD Data from the disbursement file (FD Data sheet)
+        # Load the optional FD worksheet from the disbursement workbook.
         try:
             import pandas as pd
-            fd_df = pd.read_excel(disb_path, sheet_name="FD Data")
-            # Strip whitespace from column names
-            fd_df.columns = [str(col).strip() if isinstance(col, str) else str(col) for col in fd_df.columns]
+            workbook = pd.ExcelFile(disb_path)
+            fd_sheet = next(
+                (sheet for sheet in workbook.sheet_names if "fd" in str(sheet).lower()),
+                None,
+            )
+            if fd_sheet is None:
+                fd_df = None
+            else:
+                fd_df = pd.read_excel(disb_path, sheet_name=fd_sheet)
+                fd_df.columns = [str(col).strip() if isinstance(col, str) else str(col) for col in fd_df.columns]
         except Exception:
-            # If FD Data sheet doesn't exist, set fd_df to None
+            # If an FD worksheet is not available, payout calculation proceeds without FD incentive.
             fd_df = None
         
         # Calculate payout
