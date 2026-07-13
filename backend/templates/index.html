@@ -1,0 +1,348 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales RO Payout Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 30px 20px;
+        }
+        .container {
+            background: rgba(255,255,255,0.04);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            max-width: 860px;
+            width: 100%;
+            padding: 40px;
+            color: #fff;
+        }
+        .header { text-align: center; margin-bottom: 36px; }
+        .header .logo {
+            width: 64px; height: 64px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px; margin: 0 auto 16px;
+            box-shadow: 0 8px 24px rgba(102,126,234,0.4);
+        }
+        .header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+        .header p { color: rgba(255,255,255,0.55); font-size: 14px; margin-top: 6px; }
+        .upload-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .upload-card {
+            background: rgba(255,255,255,0.06);
+            border: 2px dashed rgba(255,255,255,0.18);
+            border-radius: 14px;
+            padding: 22px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .upload-card:hover, .upload-card.drag-over {
+            background: rgba(102,126,234,0.15);
+            border-color: #667eea;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 28px rgba(102,126,234,0.3);
+        }
+        .upload-card.has-file {
+            background: rgba(72,199,142,0.12);
+            border-color: #48c78e;
+            border-style: solid;
+        }
+        .upload-card input[type="file"] {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            opacity: 0; cursor: pointer;
+        }
+        .upload-icon { font-size: 36px; margin-bottom: 10px; display: block; line-height: 1; }
+        .upload-card .card-title { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.9); margin-bottom: 4px; }
+        .upload-card .card-hint { font-size: 11px; color: rgba(255,255,255,0.4); line-height: 1.4; }
+        .upload-card .file-selected {
+            display: none; margin-top: 10px; font-size: 11px;
+            font-weight: 600; color: #48c78e; word-break: break-all;
+        }
+        .upload-card.has-file .file-selected { display: block; }
+        .check-badge {
+            display: none; position: absolute; top: 10px; right: 10px;
+            width: 20px; height: 20px; background: #48c78e; border-radius: 50%;
+            font-size: 11px; color: white; align-items: center; justify-content: center;
+        }
+        .upload-card.has-file .check-badge { display: flex; }
+        .date-row {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 14px;
+            padding: 20px 24px;
+            display: flex; align-items: center; gap: 16px;
+            margin-bottom: 24px;
+        }
+        .date-row .date-icon { font-size: 28px; flex-shrink: 0; }
+        .date-row label { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.9); display: block; margin-bottom: 4px; }
+        .date-row small { font-size: 11px; color: rgba(255,255,255,0.4); }
+        .date-row input[type="date"] {
+            margin-left: auto; padding: 10px 14px;
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px; color: #fff; font-family: 'Inter', sans-serif;
+            font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color 0.2s;
+            color-scheme: dark;
+        }
+        .date-row input[type="date"]:focus { outline: none; border-color: #667eea; }
+        .steps { display: flex; align-items: center; margin-bottom: 28px; padding: 0 4px; }
+        .step { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.3); }
+        .step .dot {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.15);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; flex-shrink: 0; transition: all 0.3s;
+        }
+        .step.active .dot { background: linear-gradient(135deg,#667eea,#764ba2); border-color: transparent; color: white; }
+        .step.done .dot { background: #48c78e; border-color: transparent; color: white; }
+        .step.active, .step.done { color: rgba(255,255,255,0.9); }
+        .step-line { flex: 1; height: 2px; background: rgba(255,255,255,0.1); margin: 0 6px; }
+        .btn-group { display: flex; gap: 12px; }
+        .btn {
+            flex: 1; padding: 14px 20px; border: none; border-radius: 10px;
+            font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.25s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-primary { background: linear-gradient(135deg,#667eea,#764ba2); color: white; box-shadow: 0 4px 20px rgba(102,126,234,0.4); }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(102,126,234,0.5); }
+        .btn-primary:disabled { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.3); cursor: not-allowed; box-shadow: none; }
+        .btn-download { background: linear-gradient(135deg,#48c78e,#06b6a2); color: white; box-shadow: 0 4px 20px rgba(72,199,142,0.35); }
+        .btn-download:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(72,199,142,0.5); }
+        .loading-bar { display: none; margin-bottom: 20px; background: rgba(255,255,255,0.06); border-radius: 100px; overflow: hidden; height: 6px; }
+        .loading-bar.active { display: block; }
+        .loading-bar-inner {
+            height: 100%; background: linear-gradient(90deg,#667eea,#764ba2,#667eea);
+            background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 100px;
+        }
+        @keyframes shimmer { 0% { background-position:200% center; } 100% { background-position:-200% center; } }
+        .loading-text { display: none; text-align: center; color: rgba(255,255,255,0.6); font-size: 13px; margin-bottom: 18px; }
+        .loading-text.active { display: block; }
+        .message { padding: 14px 18px; border-radius: 10px; margin-bottom: 20px; font-size: 13px; font-weight: 500; display: none; line-height: 1.5; }
+        .message.error { background: rgba(255,90,90,0.15); border: 1px solid rgba(255,90,90,0.3); color: #ff9494; display: block; }
+        .message.success { background: rgba(72,199,142,0.12); border: 1px solid rgba(72,199,142,0.3); color: #6ee7b7; display: block; }
+        .result-card { display: none; background: rgba(72,199,142,0.08); border: 1px solid rgba(72,199,142,0.25); border-radius: 14px; padding: 20px 24px; margin-bottom: 20px; }
+        .result-card.show { display: block; }
+        .result-card .result-title { font-size: 13px; font-weight: 700; color: #6ee7b7; margin-bottom: 12px; }
+        .result-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+        .stat { background: rgba(255,255,255,0.04); border-radius: 8px; padding: 12px; text-align: center; }
+        .stat .stat-val { font-size: 18px; font-weight: 800; color: #fff; display: block; }
+        .stat .stat-lbl { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 2px; display: block; }
+        @media (max-width:640px) {
+            .upload-grid { grid-template-columns: 1fr; }
+            .result-stats { grid-template-columns: repeat(2,1fr); }
+            .date-row { flex-wrap: wrap; }
+            .date-row input[type="date"] { width: 100%; margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="logo">&#128202;</div>
+        <h1>Sales RO Payout Calculator</h1>
+        <p>Upload your files below and generate the monthly payout report instantly</p>
+    </div>
+    <div class="steps">
+        <div class="step active" id="step1"><div class="dot">1</div><span>Upload Files</span></div>
+        <div class="step-line"></div>
+        <div class="step" id="step2"><div class="dot">2</div><span>Set Date</span></div>
+        <div class="step-line"></div>
+        <div class="step" id="step3"><div class="dot">3</div><span>Generate</span></div>
+        <div class="step-line"></div>
+        <div class="step" id="step4"><div class="dot">4</div><span>Download</span></div>
+    </div>
+    <div id="messageArea"></div>
+    <form id="payoutForm">
+        <div class="upload-grid">
+            <div class="upload-card" id="card-ro">
+                <div class="check-badge">&#10003;</div>
+                <input type="file" id="roFile" name="ro_file" accept=".xlsx,.xls" required>
+                <span class="upload-icon">&#128100;</span>
+                <div class="card-title">RO Master File</div>
+                <div class="card-hint">Code &middot; Name &middot; DOJ<br>.xlsx / .xls</div>
+                <div class="file-selected" id="roFileName"></div>
+            </div>
+            <div class="upload-card" id="card-disb">
+                <div class="check-badge">&#10003;</div>
+                <input type="file" id="disbFile" name="disb_file" accept=".xlsx,.xls" required>
+                <span class="upload-icon">&#128176;</span>
+                <div class="card-title">Disbursement File</div>
+                <div class="card-hint">LO &middot; ZONE &middot; Total Disb<br>or Code + Disb Self</div>
+                <div class="file-selected" id="disbFileName"></div>
+            </div>
+            <div class="upload-card" id="card-policy">
+                <div class="check-badge">&#10003;</div>
+                <input type="file" id="policyFile" name="policy_file" accept=".xlsx,.xls" required>
+                <span class="upload-icon">&#128203;</span>
+                <div class="card-title">Policy File</div>
+                <div class="card-hint">From &middot; To<br>&lt;3 MOB &middot; &gt;3 MOB rates</div>
+                <div class="file-selected" id="policyFileName"></div>
+            </div>
+            <div class="upload-card" id="card-bounce">
+                <div class="check-badge">&#10003;</div>
+                <input type="file" id="bounceFile" name="bounce_file" accept=".xlsx,.xls">
+                <span class="upload-icon">&#129513;</span>
+                <div class="card-title">1st Bounce File</div>
+                <div class="card-hint">Optional upload<br>Yes / No bounce flag</div>
+                <div class="file-selected" id="bounceFileName"></div>
+            </div>
+        </div>
+        <div class="date-row">
+            <span class="date-icon">&#128197;</span>
+            <div>
+                <label for="referenceDate">Reference Date</label>
+                <small>Last day of the payout month</small>
+            </div>
+            <input type="date" id="referenceDate" name="reference_date" required>
+        </div>
+        <div class="loading-bar" id="loadingBar"><div class="loading-bar-inner" style="width:100%"></div></div>
+        <div class="loading-text" id="loadingText">&#9881;&#65039; Processing your files, please wait&hellip;</div>
+        <div class="result-card" id="resultCard">
+            <div class="result-title">&#10003; Report Generated Successfully</div>
+            <div class="result-stats" id="resultStats"></div>
+        </div>
+        <div class="btn-group">
+            <button type="submit" class="btn btn-primary" id="generateBtn">&#128640; Generate Payout Report</button>
+            <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">&#11015;&#65039; Download Excel</button>
+        </div>
+    </form>
+</div>
+<script>
+    function bindFileCard(inputId, cardId, nameId) {
+        const input = document.getElementById(inputId);
+        const card  = document.getElementById(cardId);
+        const nameEl = document.getElementById(nameId);
+        input.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                card.classList.add('has-file');
+                nameEl.textContent = this.files[0].name;
+            } else {
+                card.classList.remove('has-file');
+                nameEl.textContent = '';
+            }
+            updateSteps();
+        });
+        card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drag-over'); });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', e => {
+            e.preventDefault(); card.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) {
+                const dt = new DataTransfer();
+                dt.items.add(e.dataTransfer.files[0]);
+                input.files = dt.files;
+                input.dispatchEvent(new Event('change'));
+            }
+        });
+    }
+    bindFileCard('roFile','card-ro','roFileName');
+    bindFileCard('disbFile','card-disb','disbFileName');
+    bindFileCard('policyFile','card-policy','policyFileName');
+    bindFileCard('bounceFile','card-bounce','bounceFileName');
+
+    const today = new Date();
+    document.getElementById('referenceDate').valueAsDate = new Date(today.getFullYear(), today.getMonth()+1, 0);
+    document.getElementById('referenceDate').addEventListener('change', updateSteps);
+
+    function updateSteps() {
+        const hasRo     = document.getElementById('roFile').files.length > 0;
+        const hasDisb   = document.getElementById('disbFile').files.length > 0;
+        const hasPolicy = document.getElementById('policyFile').files.length > 0;
+        const hasDate   = !!document.getElementById('referenceDate').value;
+        markStep('step1', hasRo && hasDisb && hasPolicy);
+        markStep('step2', hasRo && hasDisb && hasPolicy && hasDate);
+    }
+
+    function markStep(id, done) {
+        const el = document.getElementById(id);
+        if (done) { el.classList.remove('active'); el.classList.add('done'); el.querySelector('.dot').textContent = '\u2713'; }
+        else { el.classList.add('active'); el.classList.remove('done'); }
+    }
+
+    document.getElementById('payoutForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); clearMessage();
+        const roFile=document.getElementById('roFile').files[0];
+        const disbFile=document.getElementById('disbFile').files[0];
+        const policyFile=document.getElementById('policyFile').files[0];
+        const bounceFile=document.getElementById('bounceFile').files[0];
+        const refDate=document.getElementById('referenceDate').value;
+        if (!roFile||!disbFile||!policyFile||!refDate) { showMessage('Please upload the required files and select a reference date.','error'); return; }
+        const formData=new FormData();
+        formData.append('ro_file',roFile);
+        formData.append('disb_file',disbFile);
+        formData.append('policy_file',policyFile);
+        if (bounceFile) formData.append('bounce_file',bounceFile);
+        formData.append('reference_date',refDate);
+        setLoading(true);
+        document.getElementById('resultCard').classList.remove('show');
+        document.getElementById('downloadBtn').style.display='none';
+        try {
+            const res=await fetch('/api/calculate',{method:'POST',body:formData});
+            const data=await res.json();
+            if (res.ok) {
+                markStep('step3',true);
+                showMessage('\u2705 '+(data.message||'Payout report generated successfully!'),'success');
+                document.getElementById('downloadBtn').style.display='flex';
+                document.getElementById('resultCard').classList.add('show');
+                if (data.stats) {
+                    const s=data.stats;
+                    document.getElementById('resultStats').innerHTML=`
+                        <div class="stat"><span class="stat-val">${s.total_employees??'&mdash;'}</span><span class="stat-lbl">Total Employees</span></div>
+                        <div class="stat"><span class="stat-val">${s.employees_with_payout??'&mdash;'}</span><span class="stat-lbl">With Payout</span></div>
+                        <div class="stat"><span class="stat-val">&#8377;${s.total_payout_formatted??'&mdash;'}</span><span class="stat-lbl">Total Payout</span></div>`;
+                } else {
+                    document.getElementById('resultStats').innerHTML=`
+                        <div class="stat"><span class="stat-val">\u2713</span><span class="stat-lbl">RO Data Loaded</span></div>
+                        <div class="stat"><span class="stat-val">\u2713</span><span class="stat-lbl">Payouts Calculated</span></div>
+                        <div class="stat"><span class="stat-val">\u2713</span><span class="stat-lbl">Excel Exported</span></div>`;
+                }
+            } else { showMessage(data.detail||'Error processing files','error'); }
+        } catch(err) { showMessage('Network error: '+err.message,'error'); }
+        finally { setLoading(false); }
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', async () => {
+        try {
+            const res=await fetch('/api/download');
+            if (res.ok) {
+                const blob=await res.blob();
+                const cd=res.headers.get('content-disposition')||'';
+                const m=cd.match(/filename="?([^"]+)"?/);
+                const fname=m?m[1]:'Payout_Report.xlsx';
+                const url=URL.createObjectURL(blob);
+                const a=document.createElement('a');
+                a.href=url; a.download=fname;
+                document.body.appendChild(a); a.click();
+                URL.revokeObjectURL(url); a.remove();
+                markStep('step4',true);
+            } else { showMessage('Download failed. Please generate the report first.','error'); }
+        } catch(err) { showMessage('Download error: '+err.message,'error'); }
+    });
+
+    function setLoading(on) {
+        document.getElementById('loadingBar').classList.toggle('active',on);
+        document.getElementById('loadingText').classList.toggle('active',on);
+        document.getElementById('generateBtn').disabled=on;
+        document.getElementById('generateBtn').textContent=on?'\u2699\uFE0F Processing\u2026':'\uD83D\uDE80 Generate Payout Report';
+    }
+    function showMessage(text,type) { document.getElementById('messageArea').innerHTML=`<div class="message ${type}">${text}</div>`; }
+    function clearMessage() { document.getElementById('messageArea').innerHTML=''; }
+</script>
+</body>
+</html>
